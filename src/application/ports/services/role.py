@@ -1,0 +1,6 @@
+from typing import Protocol
+
+
+class RoleServicePort(Protocol):
+    async def create(self, name: str) -> None: ...
+    async def add_role(self, user_id: int, role: str) -> None: ...

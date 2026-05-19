@@ -1,0 +1,66 @@
+name: backend-training-centre
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "${DOMAIN_PORT}:${DOMAIN_PORT}"
+    environment:
+      - TZ=UTC
+    depends_on:
+      nats:
+        condition: service_healthy
+
+    command: >
+      python -m main
+
+
+  nats:
+    image: nats:2.10-alpine
+    healthcheck:
+      test: [ "CMD", "nats-server", "--help" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    command: ["-js", "-m", "8222", "-V", "--store_dir", "/data"]
+    environment:
+      - TZ=UTC
+    volumes:
+      - nats-data:/data
+
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - TZ=UTC
+    command: >
+      taskiq worker src.infrastructure.taskiq.broker:broker --fs-discover -tp src/infrastructure/taskiq/tasks.py --workers 2 --ack-type when_saved
+    env_file:
+      - .env
+    depends_on:
+      nats:
+        condition: service_healthy
+
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - TZ=UTC
+    command: >
+      taskiq scheduler src.infrastructure.taskiq.broker:scheduler --fs-discover -tp src/infrastructure/taskiq/tasks.py
+    env_file:
+      - .env
+    depends_on:
+      nats:
+        condition: service_healthy
+
+volumes:
+  nats-data:
