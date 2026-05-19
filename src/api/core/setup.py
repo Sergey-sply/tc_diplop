@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -43,14 +43,16 @@ async def lifespan(app: FastAPI):
 
 
 def register_routes(app: FastAPI):
-    app.include_router(auth_router)
-    app.include_router(courses_router)
-    app.include_router(public_content_router)
-    app.include_router(notifications_router)
-    app.include_router(client_router)
-    app.include_router(trainer_router)
-    app.include_router(admin_router)
-    app.include_router(admin_content_router)
+    api_router = APIRouter(prefix="/api")
+    api_router.include_router(auth_router)
+    api_router.include_router(courses_router)
+    api_router.include_router(public_content_router)
+    api_router.include_router(notifications_router)
+    api_router.include_router(client_router)
+    api_router.include_router(trainer_router)
+    api_router.include_router(admin_router)
+    api_router.include_router(admin_content_router)
+    app.include_router(api_router)
 
 
 def register_exception_handlers(app: FastAPI):
